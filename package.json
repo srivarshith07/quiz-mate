@@ -1,0 +1,19 @@
+{
+  "name": "quizmate",
+  "version": "1.0.0",
+  "description": "QuizMate - Responsive AI-powered college study quiz generator built with Node.js and Gemini API.",
+  "main": "server.js",
+  "type": "module",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test tests/server.test.js"
+  },
+  "keywords": [
+    "quizmate",
+    "hackathon",
+    "gemini",
+    "education",
+    "quiz"
+  ],
+  "license": "MIT"
+}

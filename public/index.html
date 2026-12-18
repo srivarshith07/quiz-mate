@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>QuizMate — AI Study Quiz Generator</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="bg-orb bg-orb-purple" aria-hidden="true"></div>
+  <div class="bg-orb bg-orb-blue" aria-hidden="true"></div>
+
+  <div class="app-shell">
+    <header class="topbar">
+      <a href="/" class="brand" id="brand-link" aria-label="QuizMate Home">
+        <span class="logo-mark" aria-hidden="true">
+          <svg viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="qmGrad" x1="4" y1="4" x2="36" y2="36" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#8B5CF6" />
+                <stop offset="100%" stop-color="#2563EB" />
+              </linearGradient>
+            </defs>
+            <rect x="2" y="2" width="36" height="36" rx="11" fill="url(#qmGrad)" />
+            <circle cx="19" cy="19" r="8.5" stroke="#FFFFFF" stroke-width="2.8" />
+            <path d="M24.5 24.5L30 30" stroke="#38BDF8" stroke-width="3" stroke-linecap="round" />
+            <path d="M19 14.5V19.5L22 21.5" stroke="#FFFFFF" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </span>
+        <span class="brand-text">
+          <span class="brand-name">QuizMate</span>
+          <span class="brand-tag">Smart Study Quizzer</span>
+        </span>
+      </a>
+      <span class="hackathon-pill">Powered by Gemini</span>
+    </header>
+
+    <main class="main-container">
+      <!-- Global Error Banner -->
+      <div id="error-banner" class="error-banner hidden" role="alert" aria-live="assertive">
+        <div class="error-content">
+          <span class="error-icon" aria-hidden="true">!</span>
+          <p id="error-message" class="error-message"></p>
+        </div>
+        <button type="button" id="dismiss-error-btn" class="error-dismiss" aria-label="Dismiss error">
+          &times;
+        </button>
+      </div>
+
+      <!-- MAIN SETUP SCREEN -->
+      <section id="setup-view" class="card glass-card" aria-labelledby="main-heading">
+        <div class="hero-block">
+          <h1 id="main-heading" class="hero-title">Turn Your Study Notes Into Instant Practice Quizzes</h1>
+          <p class="hero-subtitle">
+            Paste lecture notes, textbook summaries, or study guides below and test yourself with AI-generated multiple-choice questions.
+          </p>
+        </div>
+
+        <form id="quiz-form" class="quiz-form" novalidate>
+          <div class="sample-bar">
+            <span class="sample-label">Try sample notes:</span>
+            <div class="sample-chips" role="group" aria-label="Sample study notes">
+              <button type="button" class="chip-btn" data-sample="biology">Cellular Respiration</button>
+              <button type="button" class="chip-btn" data-sample="cs">Data Structures &amp; Big-O</button>
+              <button type="button" class="chip-btn" data-sample="history">Cold War Origins</button>
+            </div>
+          </div>
+
+          <div class="field-group">
+            <div class="field-header">
+              <label for="notes-input" class="field-label">Study Notes</label>
+              <div class="field-actions">
+                <span id="char-count" class="char-count">0 characters</span>
+                <button type="button" id="clear-notes-btn" class="text-btn">Clear</button>
+              </div>
+            </div>
+            <textarea
+              id="notes-input"
+              name="notes"
+              class="notes-textarea"
+              rows="9"
+              placeholder="Paste your lecture notes, key concepts, definitions, or reading summary here (at least 30 characters)..."
+              required
+            ></textarea>
+          </div>
+
+          <div class="controls-grid">
+            <div class="field-group">
+              <label for="difficulty-select" class="field-label">Difficulty</label>
+              <div class="select-wrap">
+                <select id="difficulty-select" name="difficulty" class="select-input">
+                  <option value="easy">Easy — Core Concepts</option>
+                  <option value="medium" selected>Medium — Exam Ready</option>
+                  <option value="hard">Hard — Deep Mastery</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="field-group">
+              <label for="question-count-select" class="field-label">Number of Questions</label>
+              <div class="select-wrap">
+                <select id="question-count-select" name="questionCount" class="select-input">
+                  <option value="3">3 Questions (Quick Check)</option>
+                  <option value="5" selected>5 Questions (Standard)</option>
+                  <option value="8">8 Questions (Extended)</option>
+                  <option value="10">10 Questions (Full Review)</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div class="submit-row">
+            <button type="submit" id="generate-btn" class="primary-btn">
+              <span class="btn-label">Generate Quiz</span>
+              <span class="btn-arrow" aria-hidden="true">&rarr;</span>
+            </button>
+          </div>
+        </form>
+
+        <!-- Loading Indicator -->
+        <div id="loading-state" class="loading-state hidden" role="status" aria-live="polite">
+          <div class="spinner" aria-hidden="true"></div>
+          <div class="loading-copy">
+            <p class="loading-title">Generating your custom quiz...</p>
+            <p class="loading-subtitle">Gemini is analyzing your notes and crafting answer explanations.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- QUIZ SCREEN -->
+      <section id="quiz-view" class="card glass-card hidden" aria-labelledby="quiz-title">
+        <div class="quiz-header">
+          <div>
+            <span id="quiz-difficulty-badge" class="meta-badge">Medium</span>
+            <h2 id="quiz-title" class="quiz-title">Study Notes Quiz</h2>
+          </div>
+          <span id="progress-label" class="progress-text">Question 1 of 5</span>
+        </div>
+
+        <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="20" id="progress-track">
+          <div id="progress-fill" class="progress-fill" style="width: 20%;"></div>
+        </div>
+
+        <article class="question-card">
+          <h3 id="question-text" class="question-text"></h3>
+          <div id="options-container" class="options-list" role="radiogroup" aria-labelledby="question-text"></div>
+        </article>
+
+        <p id="quiz-inline-error" class="inline-warning hidden" role="alert"></p>
+
+        <div class="quiz-footer">
+          <button type="button" id="prev-btn" class="secondary-btn hidden">Previous</button>
+          <div class="quiz-footer-right">
+            <button type="button" id="next-btn" class="primary-btn">Next Question &rarr;</button>
+            <button type="button" id="submit-btn" class="primary-btn accent-submit hidden">Submit Quiz</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- RESULTS SCREEN -->
+      <section id="results-view" class="card glass-card hidden" aria-labelledby="results-heading">
+        <div class="results-summary">
+          <div class="score-ring" id="score-ring">
+            <div class="score-ring-inner">
+              <span id="score-percentage" class="score-pct">0%</span>
+              <span id="score-fraction" class="score-frac">0 / 0</span>
+            </div>
+          </div>
+          <div class="results-copy">
+            <span class="meta-badge" id="results-difficulty-badge">Medium</span>
+            <h2 id="results-heading" class="results-title">Quiz Complete!</h2>
+            <p id="results-feedback" class="results-feedback"></p>
+            <div class="results-actions">
+              <button type="button" id="retry-btn" class="primary-btn">Retry Quiz</button>
+              <button type="button" id="new-quiz-btn" class="secondary-btn">Back to Notes</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="explanations-section">
+          <h3 class="explanations-heading">Answer Explanations</h3>
+          <div id="explanations-list" class="explanations-list"></div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="app-footer">
+      <p>QuizMate &bull; Built for focused college exam prep</p>
+    </footer>
+  </div>
+
+  <script type="module" src="/app.js"></script>
+</body>
+</html>
