@@ -6,6 +6,8 @@ import {
   validateQuizInput,
   normalizeQuizPayload
 } from '../server.js';
+import healthHandler from '../api/health.js';
+import generateQuizHandler from '../api/generate-quiz.js';
 
 function startServer(server) {
   return new Promise((resolve) => {
@@ -202,4 +204,36 @@ test('POST /api/generate-quiz calls Gemini endpoint and returns structured quiz'
     await closeServer(app);
     await closeServer(mockGeminiServer);
   }
+});
+
+test('Vercel serverless handlers (api/health and api/generate-quiz) validate and respond properly', async () => {
+  function createMockRes() {
+    const headers = {};
+    let body = '';
+    return {
+      statusCode: 200,
+      setHeader(k, v) {
+        headers[k.toLowerCase()] = v;
+      },
+      end(chunk) {
+        if (chunk) body += chunk;
+      },
+      json() {
+        return JSON.parse(body);
+      }
+    };
+  }
+
+  const healthRes = createMockRes();
+  healthHandler({ method: 'GET' }, healthRes);
+  assert.equal(healthRes.statusCode, 200);
+  assert.equal(healthRes.json().ok, true);
+
+  const badRes = createMockRes();
+  await generateQuizHandler(
+    { method: 'POST', body: { notes: 'short', difficulty: 'easy', questionCount: 3 } },
+    badRes
+  );
+  assert.equal(badRes.statusCode, 400);
+  assert.match(badRes.json().error, /30 characters/);
 });
