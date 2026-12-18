@@ -4,7 +4,8 @@ import http from 'node:http';
 import { createAppServer } from '../src/local-server.js';
 import {
   validateQuizInput,
-  normalizeQuizPayload
+  normalizeQuizPayload,
+  generateQuizWithGemini
 } from '../lib/quiz.js';
 import healthHandler from '../api/health.js';
 import generateQuizHandler from '../api/generate-quiz.js';
@@ -275,4 +276,63 @@ test('Cloudflare Worker and Pages Functions handle health and validation', async
     env: { GEMINI_API_KEY: 'cf-test-key' }
   });
   assert.equal(badPagesResp.status, 400);
+});
+
+test('generateQuizWithGemini falls back to next model on 503 high-demand error', async () => {
+  const calledUrls = [];
+  const fakeFetch = async (url) => {
+    calledUrls.push(url);
+    if (calledUrls.length === 1) {
+      return new Response(
+        JSON.stringify({ error: { message: 'This model is currently experiencing high demand.' } }),
+        { status: 503, headers: { 'Content-Type': 'application/json' } }
+      );
+    }
+    return new Response(
+      JSON.stringify({
+        candidates: [
+          {
+            content: {
+              parts: [
+                {
+                  text: JSON.stringify({
+                    quizTitle: 'DBMS Basics',
+                    questions: [
+                      {
+                        question: 'What does ACID stand for in databases?',
+                        options: [
+                          'Atomicity, Consistency, Isolation, Durability',
+                          'Access, Control, Index, Data',
+                          'Array, Cache, Input, Disk',
+                          'Atomic, Column, Integrity, Design'
+                        ],
+                        correctIndex: 0,
+                        explanation: 'ACID properties guarantee reliable database transactions.'
+                      }
+                    ]
+                  })
+                }
+              ]
+            }
+          }
+        ]
+      }),
+      { status: 200, headers: { 'Content-Type': 'application/json' } }
+    );
+  };
+
+  const quiz = await generateQuizWithGemini(
+    {
+      notes: 'DBMS stores, queries, and secures data with ACID transactions.',
+      difficulty: 'easy',
+      questionCount: 1
+    },
+    { apiKey: 'test-key', model: 'gemini-3.5-flash-lite', fetchImpl: fakeFetch }
+  );
+
+  assert.equal(calledUrls.length, 2);
+  assert.match(calledUrls[0], /gemini-3\.5-flash-lite/);
+  assert.match(calledUrls[1], /gemini-3\.5-flash:/);
+  assert.equal(quiz.quizTitle, 'DBMS Basics');
+  assert.equal(quiz.questions.length, 1);
 });
