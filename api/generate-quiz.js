@@ -1,4 +1,4 @@
-import { validateQuizInput, generateQuizWithGemini } from '../server.js';
+import { validateQuizInput, generateQuizWithGemini } from '../lib/quiz.js';
 
 async function parseRequestBody(req) {
   if (req.body !== undefined && req.body !== null) {

@@ -69,15 +69,22 @@ npm test
 
 ```text
 quiz mate/
+├── api/
+│   ├── generate-quiz.js # Vercel serverless function for quiz generation
+│   └── health.js        # Vercel serverless function for health check
+├── lib/
+│   └── quiz.js          # Shared validation and Gemini API integration
 ├── public/
-│   ├── app.js        # Frontend quiz state, sample notes, and API calls
-│   ├── index.html    # Responsive QuizMate UI markup
-│   └── styles.css    # Purple & blue modern styling
+│   ├── app.js           # Frontend quiz state, sample notes, and API calls
+│   ├── index.html       # Responsive QuizMate UI markup
+│   └── styles.css       # Purple & blue modern styling
+├── src/
+│   └── local-server.js  # Local Node.js static + API server
 ├── tests/
-│   └── server.test.js # Unit & HTTP integration tests
-├── .env.example       # Environment variable template
+│   └── server.test.js   # Unit, local server & serverless handler tests
+├── .env.example         # Environment variable template
 ├── .gitignore
 ├── package.json
 ├── README.md
-└── server.js          # Node.js static + /api/generate-quiz Gemini backend
+└── vercel.json
 ```

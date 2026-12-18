@@ -1,11 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
+import { createAppServer } from '../src/local-server.js';
 import {
-  createAppServer,
   validateQuizInput,
   normalizeQuizPayload
-} from '../server.js';
+} from '../lib/quiz.js';
 import healthHandler from '../api/health.js';
 import generateQuizHandler from '../api/generate-quiz.js';
 
