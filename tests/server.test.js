@@ -8,6 +8,9 @@ import {
 } from '../lib/quiz.js';
 import healthHandler from '../api/health.js';
 import generateQuizHandler from '../api/generate-quiz.js';
+import worker from '../src/worker.js';
+import { onRequestGet as pagesHealthGet } from '../functions/api/health.js';
+import { onRequestPost as pagesGeneratePost } from '../functions/api/generate-quiz.js';
 
 function startServer(server) {
   return new Promise((resolve) => {
@@ -236,4 +239,40 @@ test('Vercel serverless handlers (api/health and api/generate-quiz) validate and
   );
   assert.equal(badRes.statusCode, 400);
   assert.match(badRes.json().error, /30 characters/);
+});
+
+test('Cloudflare Worker and Pages Functions handle health and validation', async () => {
+  const healthResp = await worker.fetch(
+    new Request('https://example.workers.dev/api/health', { method: 'GET' }),
+    { GEMINI_API_KEY: 'cf-test-key' }
+  );
+  assert.equal(healthResp.status, 200);
+  const healthData = await healthResp.json();
+  assert.equal(healthData.ok, true);
+  assert.equal(healthData.hasApiKey, true);
+
+  const pagesHealthResp = await pagesHealthGet({ env: { GEMINI_API_KEY: 'cf-test-key' } });
+  assert.equal(pagesHealthResp.status, 200);
+  assert.equal((await pagesHealthResp.json()).hasApiKey, true);
+
+  const badWorkerResp = await worker.fetch(
+    new Request('https://example.workers.dev/api/generate-quiz', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ notes: 'short', difficulty: 'medium', questionCount: 3 })
+    }),
+    { GEMINI_API_KEY: 'cf-test-key' }
+  );
+  assert.equal(badWorkerResp.status, 400);
+  assert.match((await badWorkerResp.json()).error, /30 characters/);
+
+  const badPagesResp = await pagesGeneratePost({
+    request: new Request('https://example.pages.dev/api/generate-quiz', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ notes: 'short', difficulty: 'medium', questionCount: 3 })
+    }),
+    env: { GEMINI_API_KEY: 'cf-test-key' }
+  });
+  assert.equal(badPagesResp.status, 400);
 });
